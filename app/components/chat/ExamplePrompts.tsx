@@ -1,13 +1,13 @@
 import React from 'react';
 
 const EXAMPLE_PROMPTS = [
-  { text: 'Build a personal portfolio' },
-  { text: 'Make a recipe finder' },
-  { text: 'Build a Markdown blog' },
-  { text: 'Build a Kanban board with React' },
-  { text: 'Make a Pomodoro timer' },
-  { text: 'Make a simple landing page' },
-  { text: 'Make a slide deck about dogs' },
+  { text: 'Crea un portafolio personal' },
+  { text: 'Haz un buscador de recetas' },
+  { text: 'Crea un blog en Markdown' },
+  { text: 'Crea un tablero Kanban con React' },
+  { text: 'Haz un temporizador Pomodoro' },
+  { text: 'Haz una landing page sencilla' },
+  { text: 'Haz una presentación sobre perros' },
 ];
 
 /**
@@ -18,7 +18,7 @@ const EXAMPLE_PROMPTS = [
  */
 export function ExamplePrompts(sendMessage?: { (event: React.UIEvent, messageInput?: string): void | undefined }) {
   return (
-    <div id="examples" className="relative flex flex-col gap-9 w-full max-w-3xl mx-auto flex justify-center mt-6">
+    <div id="examples" className="relative flex flex-col gap-9 w-full max-w-3xl mx-auto flex justify-center mt-6 px-2 sm:px-0">
       <div
         className="flex flex-wrap justify-center gap-2"
         style={{
