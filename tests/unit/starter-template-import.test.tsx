@@ -50,7 +50,7 @@ describe('homepage starter project import', () => {
 
   it('routes the homepage icon to template creation instead of Git cloning', () => {
     render(<StarterTemplates />);
-    expect(screen.getByRole('link', { name: 'Empezar una app en blanco con React + Vite + typescript' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Empezar una app en blanco con React' }).getAttribute('href')).toBe(
       '/starter?template=Vite%20React',
     );
   });
