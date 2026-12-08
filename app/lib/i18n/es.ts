@@ -93,6 +93,32 @@ export const es = {
 
   'errors.generic': 'Algo ha salido mal. Inténtalo de nuevo.',
   'errors.apiKeyMissing': 'Configura una clave de API de un proveedor para empezar.',
+
+  'import.importing': 'Importando…',
+  'import.noFiles': 'No se encontraron archivos en la carpeta seleccionada',
+  'import.tooManyFiles':
+    'Esta carpeta contiene {count} archivos. Todavía no está optimizado para proyectos muy grandes: elige una carpeta con menos de {max} archivos.',
+  'import.noTextFiles': 'No se encontraron archivos de texto en la carpeta seleccionada',
+  'import.skippingBinary': 'Se omiten {count} archivos binarios',
+  'import.folderSuccess': 'Carpeta importada correctamente',
+  'import.folderError': 'No se pudo importar la carpeta',
+  'import.zipSuccess': 'ZIP importado correctamente',
+  'import.zipError': 'No se pudo importar el ZIP',
+  'import.folderLoading': 'Importando {name}…',
+
+  'clone.failed': 'No se pudo importar el repositorio',
+  'clone.chooseProvider': 'Elige el proveedor del repositorio',
+  'clone.fromGitHub': 'Clonar repositorios de GitHub',
+  'clone.fromGitLab': 'Clonar repositorios de GitLab',
+  'clone.importGitHub': 'Importar repositorio de GitHub',
+  'clone.importGitLab': 'Importar repositorio de GitLab',
+  'clone.importGitHubDesc': 'Clona un repositorio de GitHub en tu espacio de trabajo',
+  'clone.importGitLabDesc': 'Clona un repositorio de GitLab en tu espacio de trabajo',
+  'clone.loadingSelector': 'Cargando el selector de repositorios…',
+  'clone.waiting': 'Espera mientras clonamos el repositorio…',
+
+  'templates.pick': 'Elige una plantilla para empezar con una app en blanco.',
+  'templates.blankApp': 'Empezar una app en blanco con {label}',
 } as const;
 
 export type EsDictionary = typeof es;
