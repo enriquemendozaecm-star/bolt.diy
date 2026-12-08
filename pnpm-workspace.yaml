@@ -1,12 +1,15 @@
-# Configuración de pnpm (pnpm 12 lee los ajustes desde aquí, no desde el campo "pnpm" de package.json).
+# Configuración de pnpm. pnpm 12 lee los ajustes desde este archivo
+# (el campo "pnpm" de package.json ya no se lee).
 #
-# Estos paquetes necesitan ejecutar su script de instalación para funcionar:
-# - esbuild: empaqueta el binario que usa Vite en el build
+# pnpm 12 bloquea por defecto los scripts de instalación de dependencias y
+# aborta con ERR_PNPM_IGNORED_BUILDS si alguno queda sin decidir. Aquí se
+# aprueban los que sí los necesitan para funcionar:
+# - esbuild: prepara el binario que usa Vite durante el build
 # - workerd: runtime nativo que necesita wrangler
 # - @parcel/watcher: módulo nativo de observación de archivos
 # - core-js: script informativo de instalación
-onlyBuiltDependencies:
-  - '@parcel/watcher'
-  - core-js
-  - esbuild
-  - workerd
+allowBuilds:
+  '@parcel/watcher': true
+  core-js: true
+  esbuild: true
+  workerd: true
