@@ -8,6 +8,14 @@
  * - Comprime con gzip en memoria: la página carga decenas de chunks en
  *   paralelo y, sin comprimir, la ráfaga agota el ancho de banda por app y
  *   el borde responde 429 en algunos assets (página a medio cargar).
+ *
+ * IMPORTANTE: todas las claves de encabezado se manejan en minúsculas.
+ * Si se mezclan mayúsculas y minúsculas, Node escribe el encabezado dos veces
+ * (`cross-origin-embedder-policy: credentialless` + `Cross-Origin-Embedder-
+ * Policy: credentialless`); el navegador recibe el valor combinado
+ * "credentialless, credentialless", lo descarta por inválido y deja
+ * self.crossOriginIsolated en false -> "SharedArrayBuffer transfer requires
+ * self.crossOriginIsolated".
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -62,9 +70,11 @@ const COMPRESSIBLE = new Set([
 ]);
 
 // Necesarias para que el navegador habilite SharedArrayBuffer (WebContainer).
+// Claves en minúsculas: así sobrescriben (en vez de duplicar) las que ya
+// envía el handler SSR.
 const CROSS_ORIGIN_HEADERS = {
-  'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cross-Origin-Embedder-Policy': 'credentialless',
+  'cross-origin-opener-policy': 'same-origin',
+  'cross-origin-embedder-policy': 'credentialless',
 };
 
 // Caché de assets comprimidos: son inmutables (llevan hash en el nombre), así
@@ -131,15 +141,15 @@ async function tryServeStatic(req, res) {
 
   const ext = path.extname(normalized).toLowerCase();
   const headers = {
-    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'content-type': MIME[ext] || 'application/octet-stream',
     ...CROSS_ORIGIN_HEADERS,
-    Vary: 'Accept-Encoding',
+    vary: 'Accept-Encoding',
   };
 
   if (pathname.startsWith('/assets/')) {
-    headers['Cache-Control'] = 'public, max-age=31536000, immutable';
+    headers['cache-control'] = 'public, max-age=31536000, immutable';
   } else {
-    headers['Cache-Control'] = 'public, max-age=3600';
+    headers['cache-control'] = 'public, max-age=3600';
   }
 
   const useGzip = COMPRESSIBLE.has(ext) && acceptsGzip(req);
@@ -154,8 +164,8 @@ async function tryServeStatic(req, res) {
     }
 
     if (body) {
-      headers['Content-Encoding'] = 'gzip';
-      headers['Content-Length'] = String(body.length);
+      headers['content-encoding'] = 'gzip';
+      headers['content-length'] = String(body.length);
       res.writeHead(200, headers);
 
       if (req.method === 'HEAD') {
@@ -168,7 +178,7 @@ async function tryServeStatic(req, res) {
     }
   }
 
-  headers['Content-Length'] = String(stat.size);
+  headers['content-length'] = String(stat.size);
   res.writeHead(200, headers);
 
   if (req.method === 'HEAD') {
@@ -210,10 +220,13 @@ function toFetchRequest(req) {
 }
 
 async function sendFetchResponse(req, res, response) {
+  // Claves normalizadas a minúsculas para no duplicar encabezados.
   const headers = {};
   response.headers.forEach((value, key) => {
-    headers[key] = value;
+    headers[key.toLowerCase()] = value;
   });
+
+  // Aseguramos un único valor de COOP/COEP en la respuesta del documento.
   Object.assign(headers, CROSS_ORIGIN_HEADERS);
 
   const contentType = String(headers['content-type'] || '');
@@ -265,7 +278,10 @@ const server = http.createServer(async (req, res) => {
   } catch (error) {
     console.error('[server] Error al manejar la petición:', error);
     if (!res.headersSent) {
-      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', ...CROSS_ORIGIN_HEADERS });
+      res.writeHead(500, {
+        'content-type': 'text/plain; charset=utf-8',
+        ...CROSS_ORIGIN_HEADERS,
+      });
     }
     res.end('Error interno del servidor');
   }
