@@ -1,91 +1,44 @@
-# ---- build stage ----
-FROM node:22.23.5-bookworm-slim AS build
+# syntax=docker/dockerfile:1
+
+# ---------- Etapa de build ----------
+FROM node:24-alpine AS build
+
+RUN echo "os-refresh 2026-12-08" && apk upgrade --no-cache && apk add --no-cache libc6-compat
+
 WORKDIR /app
 
-# CI-friendly env
-ENV HUSKY=0
-ENV CI=true
+ENV CI=1 \
+    HUSKY=0 \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    ELECTRON_SKIP_BINARY_DOWNLOAD=1 \
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
-# Use pnpm
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
+RUN corepack enable
 
-# Ensure git is available for build and runtime scripts
-RUN apt-get update && apt-get install -y --no-install-recommends git \
-  && rm -rf /var/lib/apt/lists/*
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
-# Accept (optional) build-time public URL for Remix/Vite (Coolify can pass it)
-ARG VITE_PUBLIC_APP_URL
-ENV VITE_PUBLIC_APP_URL=${VITE_PUBLIC_APP_URL}
-
-# Install deps efficiently
-COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml ./
-RUN pnpm fetch
-
-# Copy source and build
 COPY . .
-# install with dev deps (needed to build)
-RUN pnpm install --offline --frozen-lockfile
+RUN pnpm run build
 
-# Build the Remix app (SSR + client)
-RUN NODE_OPTIONS=--max-old-space-size=4096 pnpm run build
+# ---------- Etapa de ejecución ----------
+FROM node:24-alpine AS runtime
 
-# ---- production stage ----
-# Vite preview loads vite.config.ts and its plugins at runtime, so it needs the
-# build dependencies as well as the production dependencies.
-FROM build AS bolt-ai-production
+RUN echo "os-refresh 2026-12-08" && apk upgrade --no-cache
+
 WORKDIR /app
 
-ENV NODE_ENV=production
-ENV PORT=5173
-ENV HOST=0.0.0.0
+ENV NODE_ENV=production \
+    PORT=3000 \
+    HOST=0.0.0.0
 
-# Non-sensitive build arguments
-ARG VITE_LOG_LEVEL=debug
-ARG DEFAULT_NUM_CTX
+COPY --from=build --chown=node:node /app/package.json ./package.json
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/build ./build
+COPY --from=build --chown=node:node /app/server.mjs ./server.mjs
 
-# Set non-sensitive environment variables
-ENV WRANGLER_SEND_METRICS=false \
-    VITE_LOG_LEVEL=${VITE_LOG_LEVEL} \
-    DEFAULT_NUM_CTX=${DEFAULT_NUM_CTX} \
-    RUNNING_IN_DOCKER=true
+USER node
 
-# Note: API keys should be provided at runtime via docker run -e or docker-compose
-# Example: docker run -e OPENAI_API_KEY=your_key_here ...
+EXPOSE 3000
 
-# Install curl for healthchecks and verify the CA bundle for outbound HTTPS
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
-  && update-ca-certificates \
-  && test -s /etc/ssl/certs/ca-certificates.crt \
-  && rm -rf /var/lib/apt/lists/*
-
-# Pre-configure wrangler to disable metrics
-RUN mkdir -p /root/.config/.wrangler && \
-    echo '{"enabled":false}' > /root/.config/.wrangler/metrics.json
-
-EXPOSE 5173
-
-# Healthcheck for deployment platforms
-HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
-  CMD curl -fsS http://localhost:5173/ || exit 1
-
-# Start the built app with Vite's Cloudflare preview server
-CMD ["pnpm", "run", "dockerstart"]
-
-
-# ---- development stage ----
-FROM build AS development
-
-# Non-sensitive development arguments
-ARG VITE_LOG_LEVEL=debug
-ARG DEFAULT_NUM_CTX
-
-# Set non-sensitive environment variables for development
-ENV VITE_LOG_LEVEL=${VITE_LOG_LEVEL} \
-    DEFAULT_NUM_CTX=${DEFAULT_NUM_CTX} \
-    RUNNING_IN_DOCKER=true
-
-# Note: API keys should be provided at runtime via docker run -e or docker-compose
-# Example: docker run -e OPENAI_API_KEY=your_key_here ...
-
-RUN mkdir -p /app/run
-CMD ["pnpm", "run", "dev", "--host"]
+CMD ["node", "server.mjs"]
