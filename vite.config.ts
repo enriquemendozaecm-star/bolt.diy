@@ -52,14 +52,6 @@ export default defineConfig((config) => {
       // Optimize chunk splitting for better caching
       rollupOptions: {
         output: {
-          /*
-           * La app se dividía en ~78 chunks diminutos y el navegador los pedía
-           * todos en la primera carga; el borde del hosting responde 429 a
-           * algunos cuando hay dos cargas frías seguidas. Consolidar los chunks
-           * por debajo de este umbral reduce el número de peticiones sin tocar
-           * el código: los imports dinámicos siguen funcionando igual.
-           */
-          experimentalMinChunkSize: 250_000,
           manualChunks(id) {
             // Inspect the package path, excluding pnpm's peer dependency suffixes.
             const dependency = id.split('/node_modules/').at(-1);
@@ -84,6 +76,32 @@ export default defineConfig((config) => {
               if (dependency.startsWith('@xterm/')) {
                 return 'terminal';
               }
+
+              /*
+               * El resto de dependencias se repartía en decenas de chunks
+               * diminutos y el navegador los pedía todos en la primera carga.
+               * Agrupadas en un solo archivo, la carga inicial hace muchas menos
+               * peticiones (el hosting responde 429 a ráfagas grandes) y el total
+               * de bytes es el mismo, porque la app ya los importaba todos.
+               */
+              return 'vendor';
+            }
+
+            /*
+             * Código propio de la app: se agrupa por área funcional en lugar de
+             * dejar un chunk por módulo compartido. Los imports dinámicos siguen
+             * resolviendo correctamente contra el chunk del área.
+             */
+            const appPath = id.split('/app/').at(-1);
+
+            if (appPath && appPath !== id) {
+              const [area, sub] = appPath.split('/');
+
+              if (area === 'components' && sub) {
+                return `app-${sub}`;
+              }
+
+              return `app-${area.replace(/\.[a-z]+$/, '')}`;
             }
 
             return undefined;
