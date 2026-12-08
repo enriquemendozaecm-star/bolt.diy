@@ -52,6 +52,14 @@ export default defineConfig((config) => {
       // Optimize chunk splitting for better caching
       rollupOptions: {
         output: {
+          /*
+           * La app se dividía en ~78 chunks diminutos y el navegador los pedía
+           * todos en la primera carga; el borde del hosting responde 429 a
+           * algunos cuando hay dos cargas frías seguidas. Consolidar los chunks
+           * por debajo de este umbral reduce el número de peticiones sin tocar
+           * el código: los imports dinámicos siguen funcionando igual.
+           */
+          experimentalMinChunkSize: 250_000,
           manualChunks(id) {
             // Inspect the package path, excluding pnpm's peer dependency suffixes.
             const dependency = id.split('/node_modules/').at(-1);
