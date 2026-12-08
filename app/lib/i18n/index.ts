@@ -83,6 +83,14 @@ export function getLocale(): Locale {
   return currentLocale;
 }
 
+/**
+ * Imperative translation helper for components that only render text.
+ * It reads the active language at call time, so no hook is required.
+ */
+export function t(key: TranslationKey, vars?: Record<string, string | number>): string {
+  return translate(currentLocale, key, vars);
+}
+
 export function setLocale(locale: Locale) {
   if (locale === currentLocale) {
     return;
