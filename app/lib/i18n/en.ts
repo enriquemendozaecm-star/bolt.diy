@@ -95,6 +95,32 @@ export const en: Record<keyof EsDictionary, string> = {
 
   'errors.generic': 'Something went wrong. Please try again.',
   'errors.apiKeyMissing': 'Configure an API key for a provider to get started.',
+
+  'import.importing': 'Importing…',
+  'import.noFiles': 'No files found in the selected folder',
+  'import.tooManyFiles':
+    'This folder contains {count} files. This product is not yet optimized for very large projects. Please select a folder with fewer than {max} files.',
+  'import.noTextFiles': 'No text files found in the selected folder',
+  'import.skippingBinary': 'Skipping {count} binary files',
+  'import.folderSuccess': 'Folder imported successfully',
+  'import.folderError': 'Failed to import folder',
+  'import.zipSuccess': 'ZIP imported successfully',
+  'import.zipError': 'Failed to import ZIP',
+  'import.folderLoading': 'Importing {name}…',
+
+  'clone.failed': 'Failed to import repository',
+  'clone.chooseProvider': 'Choose Repository Provider',
+  'clone.fromGitHub': 'Clone from GitHub repositories',
+  'clone.fromGitLab': 'Clone from GitLab repositories',
+  'clone.importGitHub': 'Import GitHub Repository',
+  'clone.importGitLab': 'Import GitLab Repository',
+  'clone.importGitHubDesc': 'Clone a repository from GitHub to your workspace',
+  'clone.importGitLabDesc': 'Clone a repository from GitLab to your workspace',
+  'clone.loadingSelector': 'Loading repository selector...',
+  'clone.waiting': 'Please wait while we clone the repository...',
+
+  'templates.pick': 'Pick a template to start a blank app.',
+  'templates.blankApp': 'Start a blank {label} app',
 };
 
 export default en;

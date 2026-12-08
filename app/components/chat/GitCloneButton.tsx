@@ -10,6 +10,7 @@ import { LoadingOverlay } from '~/components/ui/LoadingOverlay';
 import { useGit } from '~/lib/hooks/useGit';
 import type { IChatMetadata } from '~/lib/persistence/db';
 import { createMessage } from '~/lib/persistence/messageMigration';
+import { t } from '~/lib/i18n';
 import { classNames } from '~/utils/classNames';
 import { generateId } from '~/utils/fileUtils';
 import { detectProjectCommands, createCommandsMessage, escapeBoltTags } from '~/utils/projectCommands';
@@ -163,7 +164,7 @@ ${escapeBoltTags(file.content)}
       }
     } catch (error) {
       console.error('Error during import:', error);
-      toast.error('Failed to import repository');
+      toast.error(t('clone.failed'));
     } finally {
       setLoading(false);
     }
@@ -176,7 +177,7 @@ ${escapeBoltTags(file.content)}
           setSelectedProvider(null);
           setIsDialogOpen(true);
         }}
-        title="Clone a repo"
+        title={t('landing.cloneGit')}
         variant="default"
         size="lg"
         className={classNames(
@@ -184,14 +185,14 @@ ${escapeBoltTags(file.content)}
           'text-bolt-elements-textPrimary',
           'hover:bg-bolt-elements-background-depth-2',
           'border border-bolt-elements-borderColor',
-          'h-10 px-4 py-2 min-w-[120px] justify-center',
+          'h-10 px-3 sm:px-4 py-2 min-w-[100px] sm:min-w-[120px] justify-center',
           'transition-all duration-200 ease-in-out',
           className,
         )}
         disabled={!ready || loading}
       >
         <GitBranch className="w-4 h-4" />
-        Clone a repo
+        {t('landing.cloneGit')}
       </Button>
 
       {/* Provider Selection Dialog */}
@@ -201,7 +202,7 @@ ${escapeBoltTags(file.content)}
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-bolt-elements-textPrimary dark:text-bolt-elements-textPrimary">
-                  Choose Repository Provider
+                  {t('clone.chooseProvider')}
                 </h3>
                 <button
                   onClick={() => setIsDialogOpen(false)}
@@ -225,7 +226,7 @@ ${escapeBoltTags(file.content)}
                         GitHub
                       </div>
                       <div className="text-sm text-bolt-elements-textSecondary dark:text-bolt-elements-textSecondary">
-                        Clone from GitHub repositories
+                        {t('clone.fromGitHub')}
                       </div>
                     </div>
                   </div>
@@ -244,7 +245,7 @@ ${escapeBoltTags(file.content)}
                         GitLab
                       </div>
                       <div className="text-sm text-bolt-elements-textSecondary dark:text-bolt-elements-textSecondary">
-                        Clone from GitLab repositories
+                        {t('clone.fromGitLab')}
                       </div>
                     </div>
                   </div>
@@ -266,10 +267,10 @@ ${escapeBoltTags(file.content)}
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-bolt-elements-textPrimary dark:text-bolt-elements-textPrimary">
-                    Import GitHub Repository
+                    {t('clone.importGitHub')}
                   </h3>
                   <p className="text-sm text-bolt-elements-textSecondary dark:text-bolt-elements-textSecondary">
-                    Clone a repository from GitHub to your workspace
+                    {t('clone.importGitHubDesc')}
                   </p>
                 </div>
               </div>
@@ -285,7 +286,7 @@ ${escapeBoltTags(file.content)}
             </div>
 
             <div className="p-6 max-h-[calc(90vh-140px)] overflow-y-auto">
-              <Suspense fallback={<LoadingOverlay message="Loading repository selector..." />}>
+              <Suspense fallback={<LoadingOverlay message={t('clone.loadingSelector')} />}>
                 <GitHubRepositorySelector onClone={handleClone} />
               </Suspense>
             </div>
@@ -304,10 +305,10 @@ ${escapeBoltTags(file.content)}
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-bolt-elements-textPrimary dark:text-bolt-elements-textPrimary">
-                    Import GitLab Repository
+                    {t('clone.importGitLab')}
                   </h3>
                   <p className="text-sm text-bolt-elements-textSecondary dark:text-bolt-elements-textSecondary">
-                    Clone a repository from GitLab to your workspace
+                    {t('clone.importGitLabDesc')}
                   </p>
                 </div>
               </div>
@@ -323,7 +324,7 @@ ${escapeBoltTags(file.content)}
             </div>
 
             <div className="p-6 max-h-[calc(90vh-140px)] overflow-y-auto">
-              <Suspense fallback={<LoadingOverlay message="Loading repository selector..." />}>
+              <Suspense fallback={<LoadingOverlay message={t('clone.loadingSelector')} />}>
                 <GitLabRepositorySelector onClone={handleClone} />
               </Suspense>
             </div>
@@ -331,7 +332,7 @@ ${escapeBoltTags(file.content)}
         </div>
       )}
 
-      {loading && <LoadingOverlay message="Please wait while we clone the repository..." />}
+      {loading && <LoadingOverlay message={t('clone.waiting')} />}
     </>
   );
 }
