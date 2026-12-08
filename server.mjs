@@ -85,7 +85,7 @@ const CROSS_ORIGIN_HEADERS = {
 // Máximo de precargas que se dejan en el HTML. La primera pantalla necesita
 // sólo la cadena del entry; el resto de chunks (ajustes, diff, terminal,
 // github, mcp...) se importan cuando el usuario entra en esa función.
-const MAX_MODULE_PRELOADS = Number(process.env.MAX_MODULE_PRELOADS || 24);
+const MAX_MODULE_PRELOADS = Number(process.env.MAX_MODULE_PRELOADS || 10);
 
 const MODULE_PRELOAD_TAG = /<link\b[^>]*\brel="modulepreload"[^>]*>/g;
 
