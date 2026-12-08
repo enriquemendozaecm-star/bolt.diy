@@ -1,6 +1,12 @@
-allowBuilds:
-  '@parcel/watcher': true
-  core-js: true
-  electron-winstaller: true
-  esbuild: true
-  workerd: true
+# Configuración de pnpm (pnpm 12 lee los ajustes desde aquí, no desde el campo "pnpm" de package.json).
+#
+# Estos paquetes necesitan ejecutar su script de instalación para funcionar:
+# - esbuild: empaqueta el binario que usa Vite en el build
+# - workerd: runtime nativo que necesita wrangler
+# - @parcel/watcher: módulo nativo de observación de archivos
+# - core-js: script informativo de instalación
+onlyBuiltDependencies:
+  - '@parcel/watcher'
+  - core-js
+  - esbuild
+  - workerd
