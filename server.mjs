@@ -9,6 +9,11 @@
  *   paralelo y, sin comprimir, la ráfaga agota el ancho de banda por app y
  *   el borde responde 429 en algunos assets (página a medio cargar).
  *
+ * - Limita los hints `modulepreload` del documento: la build declara ~70
+ *   chunks y el navegador los pide todos a la vez; el borde responde 429 en
+ *   algunos y quedan huecos. Los chunks siguen cargando bajo demanda, así que
+ *   recortar los hints no quita ninguna funcionalidad.
+ *
  * IMPORTANTE: todas las claves de encabezado se manejan en minúsculas.
  * Si se mezclan mayúsculas y minúsculas, Node escribe el encabezado dos veces
  * (`cross-origin-embedder-policy: credentialless` + `Cross-Origin-Embedder-
@@ -76,6 +81,25 @@ const CROSS_ORIGIN_HEADERS = {
   'cross-origin-opener-policy': 'same-origin',
   'cross-origin-embedder-policy': 'credentialless',
 };
+
+// Máximo de precargas que se dejan en el HTML. La primera pantalla necesita
+// sólo la cadena del entry; el resto de chunks (ajustes, diff, terminal,
+// github, mcp...) se importan cuando el usuario entra en esa función.
+const MAX_MODULE_PRELOADS = Number(process.env.MAX_MODULE_PRELOADS || 24);
+
+const MODULE_PRELOAD_TAG = /<link\b[^>]*\brel="modulepreload"[^>]*>/g;
+
+function capModulePreloads(html) {
+  const tags = html.match(MODULE_PRELOAD_TAG);
+
+  if (!tags || tags.length <= MAX_MODULE_PRELOADS) {
+    return html;
+  }
+
+  let kept = 0;
+
+  return html.replace(MODULE_PRELOAD_TAG, (tag) => (kept++ < MAX_MODULE_PRELOADS ? tag : ''));
+}
 
 // Caché de assets comprimidos: son inmutables (llevan hash en el nombre), así
 // que se comprimen una sola vez y se reutilizan entre peticiones.
@@ -231,6 +255,33 @@ async function sendFetchResponse(req, res, response) {
 
   const contentType = String(headers['content-type'] || '');
   const alreadyEncoded = Boolean(headers['content-encoding']);
+
+  // El documento se bufferiza para recortar las precargas y luego se envía
+  // comprimido con longitud conocida.
+  if (/^text\/html/i.test(contentType) && !alreadyEncoded && response.body) {
+    let body = Buffer.from(capModulePreloads(await response.text()), 'utf8');
+
+    delete headers['content-length'];
+    delete headers['transfer-encoding'];
+
+    if (acceptsGzip(req)) {
+      body = await gzipAsync(body, { level: 6 });
+      headers['content-encoding'] = 'gzip';
+      headers['vary'] = 'Accept-Encoding';
+    }
+
+    headers['content-length'] = String(body.length);
+    res.writeHead(response.status, headers);
+
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+
+    res.end(body);
+    return;
+  }
+
   const compressible =
     /^text\/|javascript|application\/json|image\/svg/i.test(contentType) && !alreadyEncoded;
 
