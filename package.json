@@ -46,18 +46,7 @@
     "typegen": "wrangler types",
     "preview": "pnpm run build && pnpm run start",
     "prepare": "husky",
-    "clean": "node scripts/clean.js",
-    "electron:dev": "node scripts/electron-dev.mjs",
-    "electron:dev:inspect": "NODE_ENV=development electron --inspect=9229 build/electron/main/index.mjs",
-    "electron:build:deps": "concurrently \"pnpm electron:build:main\" \"pnpm electron:build:preload\" --kill-others-on-fail",
-    "electron:build:main": "vite build --config ./electron/main/vite.config.ts",
-    "electron:build:preload": "vite build --config ./electron/preload/vite.config.ts",
-    "electron:build:renderer": "react-router build --config vite-electron.config.ts",
-    "electron:build:unpack": "rimraf dist && pnpm electron:build:renderer && pnpm electron:build:deps && electron-builder --dir",
-    "electron:build:mac": "rimraf dist && pnpm electron:build:renderer && pnpm electron:build:deps && electron-builder --mac",
-    "electron:build:win": "rimraf dist && pnpm electron:build:renderer && pnpm electron:build:deps && electron-builder --win",
-    "electron:build:linux": "rimraf dist && pnpm electron:build:renderer && pnpm electron:build:deps && electron-builder --linux",
-    "electron:build:dist": "rimraf dist && pnpm electron:build:renderer && pnpm electron:build:deps && electron-builder --mwl"
+    "clean": "node scripts/clean.js"
   },
   "engines": {
     "node": ">=22.12.0",
@@ -124,9 +113,6 @@
     "diff": "^9.0.0",
     "dompurify": "^3.5.0",
     "dotenv": "^18.0.10",
-    "electron-log": "^5.4.4",
-    "electron-store": "^12.0.0",
-    "electron-updater": "^6.8.11",
     "file-saver": "^2.0.5",
     "framer-motion": "^14.14.0",
     "ignore": "^7.0.16",
@@ -167,7 +153,6 @@
     "@blitz/eslint-plugin": "0.1.5",
     "@cloudflare/vite-plugin": "^1.70.0",
     "@cloudflare/workers-types": "^5.20261118.1",
-    "@electron/notarize": "^3.1.2",
     "@iconify-json/ph": "^1.2.2",
     "@playwright/test": "^1.65.1",
     "@react-router/dev": "^8.5.1",
@@ -186,8 +171,6 @@
     "@vitest/coverage-v8": "^5.1.1",
     "concurrently": "^10.0.7",
     "crypto-browserify": "^3.12.1",
-    "electron": "^45.3.4",
-    "electron-builder": "^26.18.0",
     "eslint": "9.39.5",
     "fake-indexeddb": "^6.2.8",
     "fast-check": "^4.11.0",
@@ -213,11 +196,9 @@
   "pnpm": {
     "overrides": {
       "@typescript-eslint/utils": "^8.0.0-alpha.30",
-      "app-builder-lib": "^26.15.3",
       "bn.js@^4": "^4.12.3",
       "bn.js@^5": "^5.2.3",
       "brace-expansion@^2": "^2.1.7",
-      "builder-util-runtime": "^9.7.0",
       "cross-spawn": "^7.1.1",
       "dompurify": "^3.5.0",
       "js-yaml@^4": "^4.3.2",
@@ -234,8 +215,7 @@
     },
     "peerDependencyRules": {
       "allowedVersions": {
-        "@cloudflare/workers-types": ">=4.0.0",
-        "electron-builder-squirrel-windows": ">=26.0.0"
+        "@cloudflare/workers-types": ">=4.0.0"
       }
     }
   },
