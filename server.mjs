@@ -5,12 +5,19 @@
  * - Delega el resto al handler SSR de ./build/server/index.js
  * - Escucha en 0.0.0.0:$PORT (requisito del hosting)
  * - Envía COOP/COEP para que SharedArrayBuffer (WebContainer) funcione
+ * - Comprime con gzip en memoria: la página carga decenas de chunks en
+ *   paralelo y, sin comprimir, la ráfaga agota el ancho de banda por app y
+ *   el borde responde 429 en algunos assets (página a medio cargar).
  */
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { Readable } from 'node:stream';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+
+const gzipAsync = promisify(zlib.gzip);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIR = path.join(__dirname, 'build', 'client');
@@ -41,13 +48,59 @@ const MIME = {
   '.webmanifest': 'application/manifest+json',
 };
 
+// Tipos que se benefician de gzip (los ya comprimidos como woff2/png no).
+const COMPRESSIBLE = new Set([
+  '.html',
+  '.js',
+  '.mjs',
+  '.css',
+  '.json',
+  '.map',
+  '.svg',
+  '.txt',
+  '.webmanifest',
+]);
+
 // Necesarias para que el navegador habilite SharedArrayBuffer (WebContainer).
 const CROSS_ORIGIN_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Embedder-Policy': 'credentialless',
 };
 
-function tryServeStatic(req, res) {
+// Caché de assets comprimidos: son inmutables (llevan hash en el nombre), así
+// que se comprimen una sola vez y se reutilizan entre peticiones.
+const gzipCache = new Map();
+let gzipCacheBytes = 0;
+const GZIP_CACHE_LIMIT = 96 * 1024 * 1024;
+
+function acceptsGzip(req) {
+  const header = req.headers['accept-encoding'];
+  const value = Array.isArray(header) ? header.join(',') : header || '';
+  return /\bgzip\b/i.test(value);
+}
+
+async function getGzipped(file, stat) {
+  const cached = gzipCache.get(file);
+
+  if (cached && cached.mtimeMs === stat.mtimeMs) {
+    return cached.body;
+  }
+
+  const raw = await fs.promises.readFile(file);
+  const body = await gzipAsync(raw, { level: 6 });
+
+  if (gzipCacheBytes + body.length > GZIP_CACHE_LIMIT) {
+    gzipCache.clear();
+    gzipCacheBytes = 0;
+  }
+
+  gzipCache.set(file, { mtimeMs: stat.mtimeMs, body });
+  gzipCacheBytes += body.length;
+
+  return body;
+}
+
+async function tryServeStatic(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return false;
   }
@@ -67,7 +120,7 @@ function tryServeStatic(req, res) {
 
   let stat;
   try {
-    stat = fs.statSync(normalized);
+    stat = await fs.promises.stat(normalized);
   } catch {
     return false;
   }
@@ -79,14 +132,43 @@ function tryServeStatic(req, res) {
   const ext = path.extname(normalized).toLowerCase();
   const headers = {
     'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Content-Length': String(stat.size),
     ...CROSS_ORIGIN_HEADERS,
+    Vary: 'Accept-Encoding',
   };
 
   if (pathname.startsWith('/assets/')) {
     headers['Cache-Control'] = 'public, max-age=31536000, immutable';
+  } else {
+    headers['Cache-Control'] = 'public, max-age=3600';
   }
 
+  const useGzip = COMPRESSIBLE.has(ext) && acceptsGzip(req);
+
+  if (useGzip) {
+    let body;
+    try {
+      body = await getGzipped(normalized, stat);
+    } catch (error) {
+      console.error('[server] No se pudo comprimir el asset:', normalized, error);
+      body = null;
+    }
+
+    if (body) {
+      headers['Content-Encoding'] = 'gzip';
+      headers['Content-Length'] = String(body.length);
+      res.writeHead(200, headers);
+
+      if (req.method === 'HEAD') {
+        res.end();
+        return true;
+      }
+
+      res.end(body);
+      return true;
+    }
+  }
+
+  headers['Content-Length'] = String(stat.size);
   res.writeHead(200, headers);
 
   if (req.method === 'HEAD') {
@@ -127,12 +209,26 @@ function toFetchRequest(req) {
   });
 }
 
-async function sendFetchResponse(res, response) {
+async function sendFetchResponse(req, res, response) {
   const headers = {};
   response.headers.forEach((value, key) => {
     headers[key] = value;
   });
   Object.assign(headers, CROSS_ORIGIN_HEADERS);
+
+  const contentType = String(headers['content-type'] || '');
+  const alreadyEncoded = Boolean(headers['content-encoding']);
+  const compressible =
+    /^text\/|javascript|application\/json|image\/svg/i.test(contentType) && !alreadyEncoded;
+
+  if (compressible && acceptsGzip(req) && response.body) {
+    delete headers['content-length'];
+    headers['content-encoding'] = 'gzip';
+    headers['vary'] = 'Accept-Encoding';
+    res.writeHead(response.status, headers);
+    Readable.fromWeb(response.body).pipe(zlib.createGzip({ level: 6 })).pipe(res);
+    return;
+  }
 
   res.writeHead(response.status, headers);
 
@@ -160,12 +256,12 @@ if (typeof serverBuild.default === 'function') {
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (tryServeStatic(req, res)) {
+    if (await tryServeStatic(req, res)) {
       return;
     }
 
     const response = await requestHandler(toFetchRequest(req));
-    await sendFetchResponse(res, response);
+    await sendFetchResponse(req, res, response);
   } catch (error) {
     console.error('[server] Error al manejar la petición:', error);
     if (!res.headersSent) {
